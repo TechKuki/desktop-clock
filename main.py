@@ -80,6 +80,7 @@ class DesktopClock:
             return  # 时间不能为 0
 
         self.timer.start(hours, minutes, seconds)
+        self._update_tray_title()
         self.app.switch_to_countdown()
         self._tick()
 
@@ -94,6 +95,7 @@ class DesktopClock:
                 self.timer.remaining_seconds,
                 self.timer.total_seconds,
             )
+            self._update_tray_title()
 
             if self.timer.is_running and self.timer.remaining_seconds > 0:
                 # 安排下一次 tick
@@ -105,6 +107,8 @@ class DesktopClock:
 
     def _on_countdown_complete(self):
         """倒计时结束时触发。"""
+        self._reset_tray_title()
+
         try:
             self.notifier.send_notification(
                 "⏰ 时间到！",
@@ -123,6 +127,7 @@ class DesktopClock:
     def _on_cancel_countdown(self):
         """用户取消倒计时的回调。"""
         self.timer.cancel()
+        self._reset_tray_title()
 
         # 取消 pending 的 after 调度
         if self.timer_id is not None:
@@ -137,6 +142,19 @@ class DesktopClock:
             self.app.switch_to_setup()
         except Exception:
             pass
+
+    # ── 托盘 title 更新 ────────────────────────────────────────
+
+    def _update_tray_title(self):
+        """更新托盘图标悬停提示为当前剩余时间。"""
+        if self.tray and self.timer.is_running:
+            remaining = self.timer.get_formatted_time()
+            self.tray.update_title(f"桌面闹钟 - 剩余 {remaining}")
+
+    def _reset_tray_title(self):
+        """恢复托盘图标悬停提示为默认文字。"""
+        if self.tray:
+            self.tray.update_title("桌面闹钟")
 
     # ── 退出 ──────────────────────────────────────────────────
 
